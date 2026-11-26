@@ -148,6 +148,8 @@ for team_id, tb in box.groupby('team_id'):
     received = ta['scorer_id'].value_counts()
     minutes = tb.groupby('player_id')['min_float'].sum()
     pairs = ta.groupby(['assister_id', 'scorer_id']).size()
+    names = tb.groupby('player_id')['player'].first().str.split(',').str[0].str.title()
+    top_assister, top_scorer = pairs.idxmax()
 
     fgm2, fgm3 = tb['two_points_made'].sum(), tb['three_points_made'].sum()
     ast2 = ta['shot_type'].isin(TWO_PT).sum()
@@ -164,6 +166,8 @@ for team_id, tb in box.groupby('team_id'):
         'eff_minutes': effective_number(minutes),
         'top_creator_share': given.max() / given.sum(),
         'top_pair_share': pairs.max() / pairs.sum(),
+        'top_pair': f"{names.get(top_assister, top_assister)} -> {names.get(top_scorer, top_scorer)}",
+        'top_pair_n': pairs.max(),
         'ast_share': (ast2 + ast3) / (fgm2 + fgm3),
         'ast_share_2': ast2 / fgm2,
         'ast_share_3': ast3 / fgm3,
@@ -182,6 +186,10 @@ show = ['team', 'games', 'linked_vs_box', 'eff_minutes', 'eff_creators', 'creato
         'eff_finishers', 'finishers_vs_minutes', 'top_creator_share', 'top_pair_share',
         'ast_share', 'ast_share_2', 'ast_share_3']
 print("\n" + tab.sort_values('creators_vs_minutes')[show].round(3).to_string())
+
+# Most frequent passer-scorer pair of every team
+print("\n" + tab.sort_values('top_pair_share', ascending=False)[
+    ['code', 'top_pair', 'top_pair_n', 'top_pair_share']].round(3).to_string())
 
 # League reference values: pooled sums, never averages of team percentages
 league_ast_share = (tab['ast2'].sum() + tab['ast3'].sum()) / (tab['fgm2'].sum() + tab['fgm3'].sum())
@@ -206,30 +214,51 @@ def style_axes(ax):
 # Ratio = effective number of creators (or finishers) / effective number of players by minutes.
 # 1 means assists are spread exactly as minutes are; lower values mean more concentrated.
 is_champ = tab.index == champion_id
+x_avg = tab['creators_vs_minutes'].mean()
+y_avg = tab['finishers_vs_minutes'].mean()
+
 fig, ax = plt.subplots(figsize=(10, 8.5), facecolor=BG)
 ax.set_facecolor(BG)
-ax.axvline(tab['creators_vs_minutes'].mean(), ls='--', lw=1, color=GREY, zorder=1)
-ax.axhline(tab['finishers_vs_minutes'].mean(), ls='--', lw=1, color=GREY, zorder=1)
+ax.axvline(x_avg, ls='--', lw=1, color=GREY, zorder=1)
+ax.axhline(y_avg, ls='--', lw=1, color=GREY, zorder=1)
 ax.scatter(tab.loc[~is_champ, 'creators_vs_minutes'], tab.loc[~is_champ, 'finishers_vs_minutes'],
            s=110, color=GREY, edgecolors=BG, linewidths=2, zorder=2)
 ax.scatter(tab.loc[is_champ, 'creators_vs_minutes'], tab.loc[is_champ, 'finishers_vs_minutes'],
            s=220, color=GREEN, edgecolors=BG, linewidths=2, zorder=3)
+
+# Leave an empty band above and below the points for the quadrant titles
+x_min, x_max = tab['creators_vs_minutes'].min(), tab['creators_vs_minutes'].max()
+y_min, y_max = tab['finishers_vs_minutes'].min(), tab['finishers_vs_minutes'].max()
+x_pad, y_pad = (x_max - x_min) * 0.06, (y_max - y_min) * 0.16
+ax.set_xlim(x_min - x_pad, x_max + x_pad)
+ax.set_ylim(y_min - y_pad, y_max + y_pad)
+
 texts = [ax.text(r.creators_vs_minutes, r.finishers_vs_minutes, r.code, fontsize=10, color=NAVY,
                  fontweight='bold' if idx == champion_id else 'normal')
          for idx, r in tab.iterrows()]
 adjust_text(texts, ax=ax, expand=(1.3, 1.6), arrowprops=dict(arrowstyle='-', color=GREY, lw=0.8))
 
-ax.text(0.99, 0.01, 'Dashed lines: league average', transform=ax.transAxes,
-        ha='right', va='bottom', fontsize=9, color=NAVY, alpha=0.7)
+# Quadrant titles, relative to the league averages (dashed lines)
+quad = dict(fontsize=10, color=NAVY, alpha=0.75, fontweight='bold')
+ax.text(0.01, 0.99, 'Passing concentrated,\nfinishing spread out', transform=ax.transAxes,
+        ha='left', va='top', **quad)
+ax.text(0.99, 0.99, 'Passing spread out,\nfinishing spread out', transform=ax.transAxes,
+        ha='right', va='top', **quad)
+ax.text(0.01, 0.01, 'Passing concentrated,\nfinishing concentrated', transform=ax.transAxes,
+        ha='left', va='bottom', **quad)
+ax.text(0.99, 0.01, 'Passing spread out,\nfinishing concentrated', transform=ax.transAxes,
+        ha='right', va='bottom', **quad)
+
 ax.set_xlabel('Passers relative to rotation (higher = assists spread over more passers)', color=NAVY)
 ax.set_ylabel('Finishers relative to rotation (higher = assisted baskets spread over more scorers)', color=NAVY)
 fig.suptitle(f"EuroLeague {season_label} regular season: how spread out is each team's passing?",
              color=NAVY, fontsize=14, x=0.02, ha='left')
 fig.text(0.02, 0.925, 'Both axes: effective number of passers (or finishers) divided by effective number of players '
-         'by minutes.\n1 = assists spread exactly as playing time; below 1 = more concentrated than playing time.',
+         'by minutes.\n1 = assists spread exactly as playing time; below 1 = more concentrated, above 1 = more spread out.'
+         '\nDashed lines: league average. Quadrant titles are relative to the league average.',
          ha='left', va='top', fontsize=9, color=NAVY, alpha=0.8)
 style_axes(ax)
-plt.tight_layout(rect=(0, 0, 1, 0.93))
+plt.tight_layout(rect=(0, 0, 1, 0.88))
 plt.savefig(os.path.join(IMG_DIR, "teams_creators_vs_finishers.png"), dpi=200,
             facecolor=fig.get_facecolor(), pad_inches=0.3)
 plt.show()
