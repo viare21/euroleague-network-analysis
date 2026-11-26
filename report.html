@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who Passes, Who Scores: EuroLeague Assist Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [['\\(', '\\)']], displayMath: [['$$', '$$']] } };
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<style>
+  :root {
+    --bg: #FBFCEE;
+    --bg-card: #FFFFF7;
+    --border: #D6DFA8;
+    --text: #16233F;
+    --text-muted: #5B6650;
+    --green: #3E8E4F;
+    --coral: #C6564F;
+    --gold: #B8860B;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+
+  /* ---------- HERO ---------- */
+
+  .hero { padding: 96px 0 64px; border-bottom: 1px solid var(--border); }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: clamp(32px, 5vw, 46px);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    margin-bottom: 20px;
+  }
+
+  .subtitle { font-size: 18px; color: var(--text-muted); max-width: 60ch; }
+
+  /* ---------- SCOREBOARD ---------- */
+
+  .scoreboard {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 40px 0 0;
+  }
+
+  .stat { background: var(--bg-card); padding: 24px 16px; text-align: center; }
+
+  .stat-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    font-size: clamp(22px, 4vw, 30px);
+    color: var(--green);
+  }
+
+  .stat-label { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; letter-spacing: 0.02em; }
+
+  /* ---------- SECTIONS ---------- */
+
+  section { padding: 56px 0; border-bottom: 1px solid var(--border); }
+  section:last-of-type { border-bottom: none; }
+
+  h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 24px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  h2 .tag { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; color: var(--gold); }
+
+  h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 18px;
+    margin: 32px 0 12px;
+  }
+
+  p { margin-bottom: 16px; }
+  p:last-child { margin-bottom: 0; }
+
+  a { color: var(--green); text-decoration: none; border-bottom: 1px solid rgba(62,142,79,0.35); }
+  a:hover { border-bottom-color: var(--green); }
+
+  ul { padding-left: 20px; margin-bottom: 16px; }
+  li { margin-bottom: 10px; }
+  li::marker { color: var(--gold); }
+
+  code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+  }
+
+  /* ---------- DEFINITIONS ---------- */
+
+  dl { margin: 20px 0 24px; }
+  dt { font-family: 'Space Grotesk', sans-serif; font-weight: 600; margin-top: 16px; }
+  dd { margin: 4px 0 0 0; padding-left: 14px; border-left: 2px solid var(--border); }
+
+  /* ---------- FORMULAS ---------- */
+
+  .formula {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 16px;
+    margin: 20px 0;
+    overflow-x: auto;
+  }
+
+  /* ---------- TABLE ---------- */
+
+  .table-wrap { overflow-x: auto; margin: 24px 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+
+  th {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+
+  td.num, th.num { font-family: 'IBM Plex Mono', monospace; text-align: right; }
+  tr.creator td:first-child { border-left: 3px solid var(--green); }
+  tr.finisher td:first-child { border-left: 3px solid var(--coral); }
+
+  /* ---------- IMAGES ---------- */
+
+  figure { margin: 28px 0; }
+
+  figure img {
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    display: block;
+    box-shadow: 0 8px 24px rgba(22,35,63,0.12);
+  }
+
+  figcaption { font-size: 13px; color: var(--text-muted); margin-top: 10px; text-align: center; }
+
+  /* ---------- CALLOUT ---------- */
+
+  .callout {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--gold);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin: 24px 0;
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+
+  .callout strong { color: var(--gold); }
+
+  /* ---------- FOOTER ---------- */
+
+  footer { padding: 48px 0 80px; display: flex; flex-wrap: wrap; gap: 14px; }
+
+  .btn {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13.5px;
+    padding: 12px 20px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    color: var(--text);
+    background: var(--bg-card);
+  }
+
+  .btn.primary { background: var(--green); color: #FBFCEE; border: none; font-weight: 600; }
+
+  @media (max-width: 560px) {
+    .scoreboard { grid-template-columns: 1fr; }
+    .hero { padding: 64px 0 48px; }
+    table { font-size: 12.5px; }
+    th, td { padding: 8px 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">EuroLeague · Play-by-Play Data · 2025-26</div>
+    <h1>Who passes, who scores: the assist network of the champions</h1>
+    <p class="subtitle">Every assist of Olympiacos, 2025-26 EuroLeague champions, linked to the basket it created. The result is a network that shows who creates the shots, who finishes them, and how this compares with the other 19 teams of the league.</p>
+
+    <div class="scoreboard">
+      <div class="stat">
+        <div class="stat-value">59.2%</div>
+        <div class="stat-label">of Olympiacos made field goals were assisted, the highest share in the regular season (league 53.7%)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">92</div>
+        <div class="stat-label">assists from Thomas Walkup to Sasha Vezenkov, 10.3% of all the team's assists</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">0.69</div>
+        <div class="stat-label">finishers relative to rotation: the lowest value in the league, level with Zalgiris</div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2><span class="tag">01</span> Background</h2>
+    <p>Box scores tell how many assists a player made and how many points he scored, but not <strong>who passed to whom</strong>. Two teams with the same number of assists can play in very different ways: in one, a single guard feeds everyone; in another, the ball goes through many hands and ends with the same two players.</p>
+    <p>This project looks at the relationships between players rather than at their individual totals. It uses the play-by-play log, which records every assist next to the basket it created, to build the network of who assists whom. It then asks three questions about the 2025-26 champions:</p>
+    <ul>
+      <li><strong>Around which players does the offence turn?</strong> Who mostly creates baskets for others, and who mostly finishes them?</li>
+      <li><strong>Who creates his own shot?</strong> Some players score a lot without an assist, and the assist network alone does not show them.</li>
+      <li><strong>Is the champion's passing more spread out or more concentrated than the rest of the league?</strong></li>
+    </ul>
+    <p>The analysis is <strong>descriptive</strong>: it shows how this team played in one season. It does not claim that this way of playing makes a team win.</p>
+  </section>
+
+  <section>
+    <h2><span class="tag">02</span> Data &amp; tools</h2>
+    <ul>
+      <li><strong>Data source:</strong> <a href="https://www.kaggle.com/datasets/babissamothrakis/euroleague-datasets" target="_blank">Euroleague &amp; Eurocup Datasets</a> (Kaggle). Three files: the play-by-play log (every event of every game, in order), the box score (official statistics of every player in every game) and the game headers (teams, phase of the competition, final scores).</li>
+      <li><strong>Tools:</strong> Python, pandas, numpy, networkx (network metrics), matplotlib.</li>
+      <li><strong>Scope:</strong> the 43 games played by Olympiacos in 2025-26 (regular season, playoffs and Final Four) for the analysis of the team, and the 380 games of the 2025-26 regular season for the comparison with the league.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="tag">03</span> What is network analysis</h2>
+    <p><strong>Network analysis</strong> (also called social network analysis when the elements are people) studies systems made of elements and of the connections between them. Instead of describing each element on its own, it describes the structure of the connections: who is connected to whom, how strongly, and which elements hold the structure together. It is used, for example, to study friendships in a school, citations between scientific papers or links between web pages. In basketball, the elements are the players and the connections are passes.</p>
+
+    <p>The vocabulary used in the rest of the report:</p>
+    <dl>
+      <dt>Node</dt>
+      <dd>One element of the network. Here, a node is a player.</dd>
+      <dt>Edge (or arc)</dt>
+      <dd>A connection between two nodes. Here, an edge from player A to player B means that A made at least one assist to B.</dd>
+      <dt>Directed network</dt>
+      <dd>A network where every edge has a direction, drawn as an arrow. Direction matters here: "Walkup assists Vezenkov" is not the same as "Vezenkov assists Walkup", and the two are counted separately.</dd>
+      <dt>Weighted network</dt>
+      <dd>A network where every edge carries a number, its weight. Here, the weight of the edge from A to B is the number of assists A made to B over the season. A thick arrow is a frequent connection, a thin arrow a rare one.</dd>
+      <dt>Out-strength and in-strength</dt>
+      <dd>The sum of the weights of the edges that leave a node (out-strength) and of those that arrive at it (in-strength). For a player, out-strength is the number of assists he made, in-strength the number of his baskets that were assisted.</dd>
+      <dt>Centrality</dt>
+      <dd>A family of measures of how important a node is in the network. There is no single definition of importance, so there are several centrality measures. This report uses three of them, explained in section 05: hub score, authority score and PageRank.</dd>
+    </dl>
+
+    <h3>Why assists and not passes</h3>
+    <p>The ideal network would contain every pass. The play-by-play, however, records only the <strong>assist</strong>: the last pass before a made basket, when the pass directly leads to the score. Passes that lead to a missed shot, a turnover or simply another pass are not recorded. So this network does not show how the ball moves around the court. It shows <strong>how baskets are created</strong>: who delivers the final pass and who converts it.</p>
+  </section>
+
+  <section>
+    <h2><span class="tag">04</span> From the play-by-play to the network</h2>
+    <p>In the play-by-play, an assist is a separate event, written next to the basket it created. The assist event names the passer, the basket event names the scorer. To build an edge, every assist has to be matched to its basket.</p>
+    <p>The matching looks at the events around each assist. Most of the time (84% in the whole dataset) the assist is written right after the basket, sometimes right before. In between there can be events that do not interrupt the action, such as a substitution, a foul or a timeout, and these are skipped. If the nearest event is a made basket of the same team, the two are linked and the edge passer → scorer gains one assist.</p>
+    <p>Two details:</p>
+    <ul>
+      <li><strong>Assists on free throws.</strong> Under FIBA statistics rules, an assist can be credited when a pass leads to a shooting foul and the fouled player makes free throws. These assists are kept in the network, because the pass did create points. One assist is one arrow, whatever the number of free throws made.</li>
+      <li><strong>Errors in the log.</strong> A few assists cannot be linked to any basket (end of a period, a turnover next to them) and two record the same player as passer and scorer. These are left out.</li>
+    </ul>
+    <div class="callout">The matching was checked against the official box score. <strong>Of the 920 assists credited to Olympiacos, 894 (97.2%) were linked to a basket</strong>: 474 on two-pointers, 308 on three-pointers and 112 on free throws. Over the whole 2025-26 regular season, the share of linked assists is between 94.9% and 98.1% for every team.</div>
+
+    <h3>Rates and the rotation</h3>
+    <p>A player who is on the court for 1,000 minutes has more chances to pass and to score than one who plays 300. To compare them, counts are turned into <strong>rates per 30 minutes</strong>: how many assists (or baskets) the player produces in 30 minutes on the court. The choice of 30 is only a scale, close to the minutes of a regular starter; with 40 or 36 every rate would change by the same factor and the ranking of the players would not change.</p>
+    <div class="formula">$$\text{rate per 30 minutes} = \frac{\text{count}}{\text{minutes played}} \times 30$$</div>
+    <p>A rate computed on very few minutes is unstable: two assists in 15 minutes become 4 per 30 minutes. For this reason the charts and tables show only the <strong>rotation</strong>, the players who were on the court for at least 10% of the team's game time. For Olympiacos this means at least 174 of the roughly 1,735 minutes of game time, and keeps 13 players. Players below the threshold remain in the network and in the team totals.</p>
+  </section>
+
+  <section>
+    <h2><span class="tag">05</span> The Olympiacos assist network</h2>
+
+    <figure>
+      <img src="images/assist_network.png" alt="Assist network of Olympiacos 2025-26">
+      <figcaption>Assist network of Olympiacos, 2025-26 season (43 games). Each arrow goes from passer to scorer; only pairs with at least 9 assists (1% of the team total) are drawn</figcaption>
+    </figure>
+
+    <p>How to read it:</p>
+    <ul>
+      <li>Every circle is a player of the rotation. Its <strong>size</strong> is proportional to the minutes played.</li>
+      <li>Every <strong>arrow</strong> goes from the passer to the scorer. Its <strong>width</strong> is proportional to the number of assists between the two. Pairs with fewer than 9 assists over the season (1% of the team's linked assists) are not drawn, otherwise the chart becomes unreadable. This is why Joseph and McKissic, who played fewer minutes, appear without arrows.</li>
+      <li>The <strong>colour</strong> is the role index, explained in section 06: green for players who mostly give assists, coral for players who mostly receive them.</li>
+      <li>Players are placed on a circle from the most creating, at the top, to the most finishing, at the bottom, alternating left and right. Arrows that go from top to bottom are passes from creators to finishers.</li>
+    </ul>
+    <p>The thickest arrow in the chart goes from <strong>Thomas Walkup to Sasha Vezenkov</strong>: 92 assists over the season, 10.3% of all the assists of the team. Walkup made 23.0% of the team's assists, more than any other player. Vezenkov received 226 assists, the highest number in the team. Other frequent connections are Dorsey → Vezenkov (30), Walkup → Milutinov (26), Dorsey → Milutinov (25) and Fournier → Hall (25).</p>
+
+    <h3>Hub and authority scores</h3>
+    <p>Counting assists treats them all the same. The <strong>HITS algorithm</strong> (Hyperlink-Induced Topic Search), designed to rank web pages, adds a second idea: the quality of the partner. It gives every node two scores, defined in terms of each other:</p>
+    <ul>
+      <li>A player has a high <strong>hub score</strong> if he passes often to players with a high authority score, that is, to the main finishers.</li>
+      <li>A player has a high <strong>authority score</strong> if he receives often from players with a high hub score, that is, from the main creators.</li>
+    </ul>
+    <p>The two definitions refer to each other, so the scores are computed by repetition: start with equal scores, update the hub scores from the authority scores and the authority scores from the hub scores, weighting every arrow by its number of assists, and repeat until the values stop changing. The scores are then rescaled so that they add up to 1 across all players: each value can be read as a player's share of the team's "creating" (hub) or "finishing" (authority) weight.</p>
+    <p>A consequence of this definition is that the two scores reinforce each other. Walkup's hub score is high also because his main target is Vezenkov, the player with the highest authority, and the other way round.</p>
+
+    <h3>PageRank</h3>
+    <p><strong>PageRank</strong> is the algorithm originally used by Google to rank web pages. Imagine a ball that travels along the arrows of the network: at each step it moves from a player to one of the players he assists, choosing the arrows in proportion to their number of assists, and every so often (15% of the steps) it jumps to a random player instead. PageRank is the share of time the ball spends on each player. A player has a high PageRank if many assists arrive at him, especially from players who themselves receive many assists. In this network it is mainly a measure of how much a player is a destination of the team's passing. The values add up to 1.</p>
+    <p>The table collects these measures for the 13 players of the rotation, ordered by role index (section 06). A green bar on the left marks creators, a coral bar finishers. "Given /30" and "Received /30" are assists made and assisted baskets received per 30 minutes.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Player</th><th class="num">Minutes</th><th class="num">Given /30</th><th class="num">Received /30</th><th class="num">Role index</th><th class="num">Hub</th><th class="num">Authority</th><th class="num">PageRank</th></tr>
+        </thead>
+        <tbody>
+          <tr class="creator"><td>Walkup</td><td class="num">889</td><td class="num">6.95</td><td class="num">1.22</td><td class="num">+0.70</td><td class="num"><strong>0.329</strong></td><td class="num">0.024</td><td class="num">0.060</td></tr>
+          <tr class="creator"><td>Joseph</td><td class="num">249</td><td class="num">4.34</td><td class="num">1.45</td><td class="num">+0.50</td><td class="num">0.029</td><td class="num">0.007</td><td class="num">0.020</td></tr>
+          <tr class="creator"><td>Ntilikina</td><td class="num">394</td><td class="num">2.90</td><td class="num">1.30</td><td class="num">+0.38</td><td class="num">0.042</td><td class="num">0.008</td><td class="num">0.034</td></tr>
+          <tr class="creator"><td>Papanikolaou</td><td class="num">515</td><td class="num">3.38</td><td class="num">1.81</td><td class="num">+0.30</td><td class="num">0.079</td><td class="num">0.032</td><td class="num">0.053</td></tr>
+          <tr class="creator"><td>Fournier</td><td class="num">855</td><td class="num">3.89</td><td class="num">2.28</td><td class="num">+0.26</td><td class="num">0.094</td><td class="num">0.059</td><td class="num">0.080</td></tr>
+          <tr class="creator"><td>McKissic</td><td class="num">312</td><td class="num">3.56</td><td class="num">2.31</td><td class="num">+0.21</td><td class="num">0.025</td><td class="num">0.020</td><td class="num">0.036</td></tr>
+          <tr class="creator"><td>Ward</td><td class="num">668</td><td class="num">3.55</td><td class="num">2.38</td><td class="num">+0.20</td><td class="num">0.086</td><td class="num">0.050</td><td class="num">0.064</td></tr>
+          <tr class="creator"><td>Dorsey</td><td class="num">1,082</td><td class="num">3.02</td><td class="num">2.38</td><td class="num">+0.12</td><td class="num">0.131</td><td class="num">0.093</td><td class="num">0.093</td></tr>
+          <tr class="finisher"><td>Jones</td><td class="num">239</td><td class="num">2.26</td><td class="num">4.39</td><td class="num">-0.32</td><td class="num">0.015</td><td class="num">0.030</td><td class="num">0.037</td></tr>
+          <tr class="finisher"><td>Peters</td><td class="num">653</td><td class="num">1.98</td><td class="num">4.18</td><td class="num">-0.36</td><td class="num">0.027</td><td class="num">0.096</td><td class="num">0.084</td></tr>
+          <tr class="finisher"><td>Milutinov</td><td class="num">861</td><td class="num">1.78</td><td class="num">3.94</td><td class="num">-0.38</td><td class="num">0.059</td><td class="num">0.137</td><td class="num">0.112</td></tr>
+          <tr class="finisher"><td>Hall</td><td class="num">580</td><td class="num">1.24</td><td class="num">4.71</td><td class="num">-0.58</td><td class="num">0.017</td><td class="num">0.079</td><td class="num">0.087</td></tr>
+          <tr class="finisher"><td>Vezenkov</td><td class="num">1,086</td><td class="num">1.22</td><td class="num">6.25</td><td class="num">-0.67</td><td class="num">0.026</td><td class="num"><strong>0.357</strong></td><td class="num"><strong>0.166</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>The network has two clear poles. Walkup's hub score (0.329) is about two and a half times that of Dorsey (0.131), the second creator. Vezenkov's authority score (0.357) is more than two and a half times that of Milutinov (0.137), the second finisher, and Vezenkov also has the highest PageRank (0.166).</p>
+    <p>Dorsey is the most two-way player of the rotation: second in hub score and with a non-negligible authority score (0.093). Milutinov is mostly a finisher but also passes, and his main target is another big man: Milutinov → Vezenkov counts 17 assists.</p>
+  </section>
+
+  <section>
+    <h2><span class="tag">06</span> Creators and finishers</h2>
+    <p>In this report, a <strong>creator</strong> is a player who makes more assists than he receives: he mostly sets up baskets for teammates. A <strong>finisher</strong> is a player who receives more assists than he makes: his baskets mostly come from a teammate's pass. The two labels describe a player's position in the assist network, not his quality or his position on the court.</p>
+    <p>To place every player on a single scale, the report uses a <strong>role index</strong>:</p>
+    <div class="formula">$$\text{role index} = \frac{\text{assists given} - \text{assists received}}{\text{assists given} + \text{assists received}}$$</div>
+    <p>The index goes from <strong>-1</strong> (the player never assists, every one of his involvements is receiving) to <strong>+1</strong> (he never receives an assist). At <strong>0</strong> he gives as many as he receives. For example, a player with 60 assists given and 20 received has an index of (60 - 20) / (60 + 20) = +0.5.</p>
+
+    <figure>
+      <img src="images/given_vs_received.png" alt="Assists given vs assisted baskets received per 30 minutes">
+      <figcaption>Assists given (horizontal axis) and assisted baskets received (vertical axis) per 30 minutes. Circle size is minutes played</figcaption>
+    </figure>
+
+    <p>How to read it: the dashed diagonal is where a player gives as many assists as he receives. Players <strong>below the diagonal</strong> give more than they receive (creators), players <strong>above it</strong> receive more than they give (finishers). The farther from the diagonal, the more marked the role.</p>
+    <p>The players split into two clear groups and none of them sits on the diagonal. The finishers are Vezenkov, Hall, Jones, Peters and Milutinov. The creators are all the others, with Walkup far to the right: almost 7 assists per 30 minutes, about 60% more than Joseph (4.3), the next one.</p>
+  </section>
+
+  <section>
+    <h2><span class="tag">07</span> Who creates his own shot</h2>
+    <p>The assist network has a blind spot. A basket scored <strong>without an assist</strong> does not appear in it, because there is no pass to draw. A player who often scores off the dribble therefore receives few assists and looks like a creator, even if part of his game is creating shots for himself rather than for others. Two further measures fill this gap.</p>
+
+    <h3>Assisted share</h3>
+    <p>The <strong>assisted share</strong> is the part of a player's made field goals (two-pointers and three-pointers, free throws excluded) that came from an assist:</p>
+    <div class="formula">$$\text{assisted share} = \frac{\text{assisted two-pointers made} + \text{assisted three-pointers made}}{\text{two-pointers made} + \text{three-pointers made}}$$</div>
+    <p>A high share means the player scores mostly after a teammate's pass; a low share means he often scores on his own. At team level it is computed on the totals of the team, not as an average of the players' percentages. Olympiacos had <strong>58.4%</strong> of made field goals assisted over the 43 games: 52.3% of two-pointers and 71.3% of three-pointers. Three-pointers are assisted more often in every team, because they are usually taken after a pass to an open shooter.</p>
+
+    <h3>Baskets after an offensive rebound</h3>
+    <p>Not every unassisted basket is a shot created off the dribble. When a player grabs an offensive rebound (a rebound of his own team's missed shot) and scores, there is no assist, but the shot was not created from scratch either. This matters mostly for big men.</p>
+    <p>The play-by-play does not record what happens between the rebound and the shot: an immediate tip-in, two dribbles and a shot, a pump fake or a spin move all look the same. So the analysis does not try to isolate tip-ins. It identifies a simpler and reliable event: an unassisted basket whose previous action, skipping substitutions, fouls and timeouts, is an <strong>offensive rebound of the same team</strong>. These are called baskets after an offensive rebound, or second-chance baskets.</p>
+    <p>In the team, <strong>21.1%</strong> of unassisted baskets came right after an offensive rebound, and in almost all of these cases (18.6% of unassisted baskets) the rebounder was the scorer himself.</p>
+
+    <h3>Self-created baskets</h3>
+    <p>Removing these second-chance baskets gives the measure used in the next chart:</p>
+    <div class="formula">$$\text{self-created per 30 minutes} = \frac{\text{unassisted field goals made} - \text{those right after an offensive rebound}}{\text{minutes played}} \times 30$$</div>
+    <p>It is the closest available measure of shots a player creates for himself. It is not perfect: it still includes unassisted baskets in transition, for example a player who steals the ball and runs to the basket alone.</p>
+    <p>The table shows the three measures for the rotation, ordered from the lowest to the highest assisted share. Green and coral bars mark creators and finishers as in the previous table. "Unassisted FG" counts made field goals without an assist; the next column says how many of them came right after an offensive rebound.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Player</th><th class="num">Assisted share</th><th class="num">Unassisted FG</th><th class="num">of which after off. rebound</th><th class="num">Self-created /30</th></tr>
+        </thead>
+        <tbody>
+          <tr class="creator"><td>Dorsey</td><td class="num">34%</td><td class="num">148</td><td class="num">8</td><td class="num"><strong>3.88</strong></td></tr>
+          <tr class="creator"><td>Fournier</td><td class="num">39%</td><td class="num">94</td><td class="num">11</td><td class="num"><strong>2.91</strong></td></tr>
+          <tr class="creator"><td>Joseph</td><td class="num">39%</td><td class="num">17</td><td class="num">2</td><td class="num">1.81</td></tr>
+          <tr class="creator"><td>Ntilikina</td><td class="num">46%</td><td class="num">20</td><td class="num">4</td><td class="num">1.22</td></tr>
+          <tr class="creator"><td>Walkup</td><td class="num">50%</td><td class="num">35</td><td class="num">0</td><td class="num">1.18</td></tr>
+          <tr class="creator"><td>McKissic</td><td class="num">51%</td><td class="num">19</td><td class="num">0</td><td class="num">1.83</td></tr>
+          <tr class="creator"><td>Ward</td><td class="num">55%</td><td class="num">39</td><td class="num">7</td><td class="num">1.44</td></tr>
+          <tr class="finisher"><td>Milutinov</td><td class="num">64%</td><td class="num">51</td><td class="num">31</td><td class="num">0.70</td></tr>
+          <tr class="finisher"><td>Jones</td><td class="num">72%</td><td class="num">10</td><td class="num">6</td><td class="num">0.50</td></tr>
+          <tr class="finisher"><td>Hall</td><td class="num">73%</td><td class="num">28</td><td class="num">24</td><td class="num">0.21</td></tr>
+          <tr class="finisher"><td>Peters</td><td class="num">76%</td><td class="num">26</td><td class="num">5</td><td class="num">0.96</td></tr>
+          <tr class="finisher"><td>Vezenkov</td><td class="num">79%</td><td class="num">57</td><td class="num">20</td><td class="num">1.02</td></tr>
+          <tr class="creator"><td>Papanikolaou</td><td class="num">81%</td><td class="num">7</td><td class="num">0</td><td class="num">0.41</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure>
+      <img src="images/role_vs_self_creation.png" alt="Role index vs self-created field goals per 30 minutes">
+      <figcaption>Role index (horizontal axis) and self-created field goals per 30 minutes (vertical axis). The dashed horizontal line is the team average, 1.53</figcaption>
+    </figure>
+
+    <p>How to read it: the vertical line separates players who receive more assists than they give (left) from those who give more than they receive (right). The horizontal line is the team average of self-created baskets per 30 minutes (1.53). The four areas combine the two dimensions, as written in their corners.</p>
+    <ul>
+      <li><strong>Dorsey and Fournier create for others and for themselves.</strong> Only 34% and 39% of their baskets are assisted, and they are by far the players who create most baskets on their own (3.88 and 2.91 per 30 minutes). In the assist network they look like moderate creators; this chart shows that a large part of their game is invisible there.</li>
+      <li><strong>Walkup is a pure creator.</strong> He makes more assists than anyone but creates few shots for himself (1.18 per 30 minutes, below the team average): his role is to set up others.</li>
+      <li><strong>Papanikolaou is the least obvious case.</strong> The role index puts him among the creators (+0.30), but 81% of his baskets are assisted (25 of his 28 three-pointers) and he almost never creates his own shot (0.41). He passes more than he receives and, when he scores, he scores off a pass: more a connector between teammates than a creator.</li>
+      <li><strong>The finishers score off passes or second chances.</strong> Hall scored 24 of his 28 unassisted baskets right after an offensive rebound (86%), almost always his own; without them he creates 0.21 baskets per 30 minutes. For Milutinov the share is 61% (31 of 51). Vezenkov is different: only 35% of his unassisted baskets follow an offensive rebound, and he creates 1.02 per 30 minutes, the most among the finishers but still below the team average.</li>
+      <li><strong>The upper-left area is empty.</strong> No player of the rotation both receives more assists than he gives and creates his own baskets above the team average.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="tag">08</span> Olympiacos against the league</h2>
+    <p>The numbers seen so far describe one team. To know whether they are high or low, they have to be compared with the other teams of the same season. The comparison uses <strong>only the 2025-26 regular season</strong> (38 games for every team), because playoff and Final Four games are played by some teams only, against stronger opponents and often with shorter rotations. For this reason the Olympiacos values in this section differ slightly from those above.</p>
+    <p>Teams of different seasons are not compared: rosters and coaches change every year, so the same club in two seasons is in practice two different teams.</p>
+
+    <h3>The effective number</h3>
+    <p>To measure how spread out the passing of a team is, the report uses the <strong>effective number</strong> of contributors (in economics it is the inverse of the Herfindahl-Hirschman index, a common measure of market concentration). Take each player's share of the team's assists, square it, add the squares, and invert the sum:</p>
+    <div class="formula">$$N_{\text{eff}} = \frac{1}{\sum_i s_i^2}, \qquad s_i = \frac{\text{assists of player } i}{\text{assists of the team}}$$</div>
+    <p>It answers the question: <strong>"how many players, all passing the same amount, would give the same concentration?"</strong> Two examples with four players:</p>
+    <ul>
+      <li>Each makes 25% of the assists: \(N_{\text{eff}} = 1 / (4 \times 0.25^2) = 4\). The team behaves like four equal passers.</li>
+      <li>One makes 70%, the other three 10% each: \(N_{\text{eff}} = 1 / (0.7^2 + 3 \times 0.1^2) = 1.92\). Four players pass, but the team behaves as if it had fewer than two.</li>
+    </ul>
+    <p>The same formula is applied to assists given (effective number of <strong>creators</strong>) and to assisted baskets received (effective number of <strong>finishers</strong>).</p>
+
+    <h3>Relative to the rotation</h3>
+    <p>The effective number depends also on how many players a coach uses. A team that spreads its minutes over ten players will almost automatically have more creators than a team that plays seven. To remove this effect, the same formula is applied to <strong>minutes played</strong>, which gives the effective number of players in the rotation, and the effective numbers of creators and finishers are divided by it:</p>
+    <div class="formula">$$\text{creators relative to rotation} = \frac{N_{\text{eff}}(\text{assists given})}{N_{\text{eff}}(\text{minutes played})}$$</div>
+    <p>and the same for finishers. A value of <strong>1</strong> means that assists are spread among players exactly as playing time is. A value <strong>below 1</strong> means they are more concentrated than playing time: fewer players handle the passing (or the finishing) than the players who share the court.</p>
+
+    <figure>
+      <img src="images/teams_creators_vs_finishers.png" alt="Creators and finishers relative to rotation, every team of the 2025-26 regular season">
+      <figcaption>Every team of the 2025-26 regular season. Horizontal axis: creators relative to rotation; vertical axis: finishers relative to rotation. Dashed lines are the league averages (0.68 and 0.85)</figcaption>
+    </figure>
+
+    <p>How to read it: teams on the right spread their assists over more passers; teams at the top spread their assisted baskets over more scorers. Team codes are three-letter abbreviations of the club names (for example OLY Olympiacos, ZAL Zalgiris, BAY Bayern Munich, FNR Fenerbahce).</p>
+    <ul>
+      <li><strong>Olympiacos is alone in the lower-right area.</strong> Its passing is more spread out than the league average: 0.79 creators relative to rotation, fourth of 20 and practically level with Partizan, behind only Bayern (1.02) and Virtus Bologna (0.83). Its finishing is the most concentrated of the league: 0.69 finishers relative to rotation, level with Zalgiris for the lowest value. Many players pass, and their passes converge on a few scorers.</li>
+      <li><strong>The heaviest pair of the league.</strong> Walkup → Vezenkov accounts for 9.8% of the regular season assists of Olympiacos, the highest share for a single pair among the 20 teams (Zalgiris 8.9%, Hapoel Tel Aviv 8.7%).</li>
+      <li><strong>No team reaches 1 for finishers.</strong> In every team, assisted baskets are more concentrated than playing time. For creators only Bayern goes above 1.</li>
+    </ul>
+
+    <figure>
+      <img src="images/teams_assisted_share.png" alt="Share of made field goals that were assisted, by team">
+      <figcaption>Share of made field goals that were assisted, by team, 2025-26 regular season. The dashed line is the league value, 53.7%</figcaption>
+    </figure>
+
+    <p>Olympiacos is also the team with the <strong>highest share of assisted baskets</strong>: 59.2%, 2.7 points above Monaco (56.5%) and 5.5 above the league (53.7%). Almost all the difference comes from two-pointers: 53.0% assisted, the highest in the league, against 45.2% for the league as a whole. On three-pointers Olympiacos (72.6%) is in line with the league (72.4%). A likely reason, consistent with section 07, is that its main finishers are big men and shooters who score mostly near the basket or after a pass.</p>
+  </section>
+
+  <section>
+    <h2><span class="tag">09</span> Takeaways</h2>
+    <ul>
+      <li><strong>Spread-out passing, concentrated finishing.</strong> Olympiacos had more creators than the league average and the fewest finishers relative to its rotation. Many players passed, and the passes converged on a small group of scorers.</li>
+      <li><strong>One dominant connection.</strong> Walkup → Vezenkov was the most frequent passer-scorer pair of the season, with 92 assists over 43 games and the highest share of any pair in the league.</li>
+      <li><strong>Two different kinds of creator.</strong> Walkup set up others and rarely created his own shot. Dorsey and Fournier did both, and were by far the team's main source of self-created baskets, a role the assist network alone does not show.</li>
+      <li><strong>Finishers who did not create their own shots.</strong> Every finisher of the rotation was below the team average in self-created baskets; for Hall and Milutinov, most unassisted baskets came right after an offensive rebound.</li>
+      <li><strong>The most assisted offence of the league,</strong> with the gap coming from two-pointers.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="tag">10</span> Limitations</h2>
+    <ul>
+      <li><strong>Assists, not passes.</strong> The network contains only the last pass before a made basket. Passes before a miss, a turnover or another pass are invisible, so the analysis describes how baskets were created, not how the ball moved.</li>
+      <li><strong>Assists are a judgement.</strong> They are credited by the statisticians at the game, with some subjectivity, and about 3% of them could not be linked to a basket.</li>
+      <li><strong>One team, one season.</strong> The results describe how Olympiacos played in 2025-26. They do not show that this structure causes winning: other teams have won with very different profiles.</li>
+      <li><strong>Second chances and transition.</strong> The analysis cannot tell a tip-in from a post move after an offensive rebound, and self-created baskets still include unassisted baskets in transition.</li>
+      <li><strong>Small samples.</strong> Players with few minutes have unstable rates. They are kept out of the charts with a 10% minutes threshold, which is a choice and not a rule.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <a class="btn primary" href="https://github.com/viare21/euroleague-network-analysis" target="_blank">View code on GitHub</a>
+    <a class="btn" href="https://federicoviarengo.com/" target="_blank">Back to portfolio</a>
+  </footer>
+
+</div>
+
+</body>
+</html>
